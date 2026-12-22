@@ -28,6 +28,10 @@ import {
 
 import { sendPromptStream } from "../features/agent.api";
 import { truncateMessages } from "../features/message.api";
+import {
+  clearAttachmentFilesFrom,
+  saveAttachmentFile
+} from "../utils/attachmentCache";
 
 import {
   createConversation,
@@ -235,7 +239,8 @@ export default function ChatInput({
   // Send message
   const handleSend = async (
     overridePrompt,
-    replaceFromIndex = null
+    replaceFromIndex = null,
+    overrideFile = null
   ) => {
     const prompt = (
       typeof overridePrompt === "string"
@@ -244,6 +249,8 @@ export default function ChatInput({
     ).trim();
 
     if (!prompt || isLoading) return;
+
+    const fileToSend = overrideFile ?? selectedFile;
 
     if (isListening) {
       recognitionRef.current?.stop();
@@ -309,13 +316,27 @@ export default function ChatInput({
       }
 
       // Attachment details
-      const attachment = selectedFile
+      const attachment = fileToSend
         ? {
-            name: selectedFile.name,
-            type: selectedFile.type,
-            size: selectedFile.size
+            name: fileToSend.name,
+            type: fileToSend.type,
+            size: fileToSend.size
           }
         : null;
+
+      const userMessageIndex =
+        typeof replaceFromIndex === "number" &&
+        replaceFromIndex >= 0
+          ? replaceFromIndex
+          : messages.length;
+
+      if (typeof replaceFromIndex === "number" && replaceFromIndex >= 0) {
+        clearAttachmentFilesFrom(conversation._id, replaceFromIndex);
+      }
+
+      if (fileToSend) {
+        saveAttachmentFile(conversation._id, userMessageIndex, fileToSend);
+      }
 
       dispatch(
         addMessage({
@@ -325,7 +346,9 @@ export default function ChatInput({
         })
       );
 
-      setValue("");
+      if (typeof overridePrompt !== "string") {
+        setValue("");
+      }
 
       const formData = new FormData();
 
@@ -333,14 +356,16 @@ export default function ChatInput({
       formData.append("prompt", prompt);
       formData.append("agent", selectedAgent);
 
-      if (selectedFile) {
-        formData.append("file", selectedFile);
+      if (fileToSend) {
+        formData.append("file", fileToSend);
       }
 
-      setSelectedFile(null);
+      if (!overrideFile) {
+        setSelectedFile(null);
 
-      if (fileRef.current) {
-        fileRef.current.value = "";
+        if (fileRef.current) {
+          fileRef.current.value = "";
+        }
       }
 
       // Add empty assistant message
@@ -407,11 +432,11 @@ export default function ChatInput({
   // Handle queued prompts
   useEffect(() => {
     if (queuedPrompt?.text && !isLoading) {
-      const { text, replaceFromIndex } = queuedPrompt;
+      const { text, replaceFromIndex, file } = queuedPrompt;
 
       onQueuedPromptHandled?.();
 
-      handleSend(text, replaceFromIndex);
+      handleSend(text, replaceFromIndex, file || null);
     }
   }, [queuedPrompt?.id]);
 

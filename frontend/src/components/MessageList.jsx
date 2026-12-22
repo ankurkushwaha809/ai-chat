@@ -1,6 +1,7 @@
 import MessageBubble from "./MessageBubble";
 import { useDispatch, useSelector } from "react-redux";
 import { getMessages } from "../features/message.api";
+import { getAttachmentFile } from "../utils/attachmentCache";
 import { setArtifacts, setMessages } from "../redux/message.slice";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
@@ -107,8 +108,13 @@ export default function MessageList({ onRunPrompt }) {
   const regenRemaining = Math.max(0, MAX_REGENERATIONS - currentRegenCount);
   const regenDisabled = currentRegenCount >= MAX_REGENERATIONS;
 
-  const handleRegenerate = (prompt, replaceFromIndex) => {
+  const handleRegenerate = (prompt, replaceFromIndex, attachment) => {
     if (!currentConvId || regenDisabled || isLoading) return;
+    const cachedFile = attachment
+      ? getAttachmentFile(currentConvId, replaceFromIndex)
+      : null;
+    if (attachment && !cachedFile) return;
+
     const nextCounts = {
       ...regenCounts,
       [currentConvId]: (regenCounts[currentConvId] || 0) + 1
@@ -119,7 +125,7 @@ export default function MessageList({ onRunPrompt }) {
     } catch {
       // Ignore storage quota errors
     }
-    onRunPrompt?.(prompt, replaceFromIndex);
+    onRunPrompt?.(prompt, replaceFromIndex, cachedFile);
   };
 
   useEffect(() => {
@@ -235,16 +241,23 @@ export default function MessageList({ onRunPrompt }) {
             .map((msg, i, filtered) => {
               let previousUserPrompt = "";
               let previousUserIndex = -1;
+              let previousUserAttachment = null;
 
               if (msg.role === "assistant") {
                 for (let j = i - 1; j >= 0; j--) {
                   if (filtered[j].role === "user") {
                     previousUserPrompt = filtered[j].content || "";
                     previousUserIndex = j;
+                    previousUserAttachment = filtered[j].attachment || null;
                     break;
                   }
                 }
               }
+
+              const canRegenerate =
+                Boolean(previousUserPrompt) &&
+                (!previousUserAttachment ||
+                  Boolean(getAttachmentFile(currentConvId, previousUserIndex)));
 
               return (
                 <motion.div
@@ -260,10 +273,21 @@ export default function MessageList({ onRunPrompt }) {
                     attachment={msg?.attachment || null}
                     artifacts={msg?.artifacts || []}
                     isLoading={isLoading}
-                    onEditPrompt={(newPrompt) => onRunPrompt?.(newPrompt, i)}
+                    onEditPrompt={(newPrompt) =>
+                      onRunPrompt?.(
+                        newPrompt,
+                        i,
+                        getAttachmentFile(currentConvId, i)
+                      )
+                    }
                     onRegenerate={
-                      previousUserPrompt
-                        ? () => handleRegenerate(previousUserPrompt, previousUserIndex)
+                      canRegenerate
+                        ? () =>
+                            handleRegenerate(
+                              previousUserPrompt,
+                              previousUserIndex,
+                              previousUserAttachment
+                            )
                         : undefined
                     }
                     regenRemaining={regenRemaining}

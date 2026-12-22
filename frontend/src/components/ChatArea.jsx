@@ -13,10 +13,19 @@ function ChatArea() {
   });
   const [queuedPrompt, setQueuedPrompt] = useState(null);
 
-  const handleRunPrompt = (text, replaceFromIndex = null) => {
+  const handleRunPrompt = (
+    text,
+    replaceFromIndex = null,
+    overrideFile = null
+  ) => {
     const trimmed = String(text || "").trim();
     if (!trimmed) return;
-    setQueuedPrompt({ text: trimmed, replaceFromIndex, id: Date.now() });
+    setQueuedPrompt({
+      text: trimmed,
+      replaceFromIndex,
+      file: overrideFile,
+      id: Date.now()
+    });
   };
 
   return (
