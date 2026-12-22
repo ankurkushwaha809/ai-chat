@@ -111,7 +111,12 @@ export const chatStream = async (req, res) => {
       finalState = chunk;
     }
 
-    const answer = finalState?.response || "";
+    const rawAnswer = finalState?.response ?? "";
+    const answer = Array.isArray(rawAnswer)
+      ? rawAnswer
+          .map((part) => (typeof part === "string" ? part : part?.text || ""))
+          .join("")
+      : String(rawAnswer);
 
     if (!hasStreamedTokens) {
       const words = answer.split(/(\s+)/).filter((part) => part.length > 0);
