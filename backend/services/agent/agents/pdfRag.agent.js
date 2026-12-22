@@ -64,6 +64,11 @@ ${prompt}
 `)
 ];
 
+const isBroadAnalysisQuery = (prompt = "") =>
+  /\b(ats|score|resume|cv|review|summari[sz]e|summary|analy[sz]e|evaluate|critique|improv(?:e|ement|ements)|feedback|strengths?|weakness(?:es)?|compare|overview|highlights?|audit|rate|tips?)\b/i.test(
+    String(prompt || "")
+  );
+
 export const pdfRagAgent = async (state) => {
   let collectionName;
 
@@ -136,14 +141,19 @@ export const pdfRagAgent = async (state) => {
       }
     }
 
-    const relevantDocs = await hybridSearch({
-      vectorStore,
-      docs,
-      query: state.prompt,
-      topK: PDF_RAG_TOP_K,
-      denseK: PDF_RAG_TOP_K,
-      bm25K: PDF_RAG_TOP_K
-    });
+    const useFullDocument =
+      docs.length <= PDF_RAG_TOP_K || isBroadAnalysisQuery(state.prompt);
+
+    const relevantDocs = useFullDocument
+      ? docs.slice(0, 12)
+      : await hybridSearch({
+          vectorStore,
+          docs,
+          query: state.prompt,
+          topK: PDF_RAG_TOP_K,
+          denseK: PDF_RAG_TOP_K,
+          bm25K: PDF_RAG_TOP_K
+        });
 
     const context = buildContext(relevantDocs);
     const llm = getModel("pdf-rag");
