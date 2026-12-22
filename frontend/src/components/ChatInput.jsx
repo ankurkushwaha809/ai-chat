@@ -28,6 +28,7 @@ import {
 
 import { sendPromptStream } from "../features/agent.api";
 import { truncateMessages } from "../features/message.api";
+
 import {
   clearAttachmentFilesFrom,
   saveAttachmentFile
@@ -109,7 +110,7 @@ export default function ChatInput({
     };
   }, [imagePreviewUrl]);
 
-  // Automatically resize textarea when text changes
+  // Automatically resize textarea
   useEffect(() => {
     const textarea = textareaRef.current;
 
@@ -209,6 +210,7 @@ export default function ChatInput({
     };
   }, []);
 
+  // Toggle microphone
   const toggleMic = () => {
     if (!recognitionRef.current) {
       alert("Speech Recognition not supported");
@@ -318,24 +320,34 @@ export default function ChatInput({
       // Attachment details
       const attachment = fileToSend
         ? {
-            name: fileToSend.name,
-            type: fileToSend.type,
-            size: fileToSend.size
-          }
+          name: fileToSend.name,
+          type: fileToSend.type,
+          size: fileToSend.size
+        }
         : null;
 
       const userMessageIndex =
         typeof replaceFromIndex === "number" &&
-        replaceFromIndex >= 0
+          replaceFromIndex >= 0
           ? replaceFromIndex
           : messages.length;
 
-      if (typeof replaceFromIndex === "number" && replaceFromIndex >= 0) {
-        clearAttachmentFilesFrom(conversation._id, replaceFromIndex);
+      if (
+        typeof replaceFromIndex === "number" &&
+        replaceFromIndex >= 0
+      ) {
+        clearAttachmentFilesFrom(
+          conversation._id,
+          replaceFromIndex
+        );
       }
 
       if (fileToSend) {
-        saveAttachmentFile(conversation._id, userMessageIndex, fileToSend);
+        saveAttachmentFile(
+          conversation._id,
+          userMessageIndex,
+          fileToSend
+        );
       }
 
       dispatch(
@@ -432,13 +444,38 @@ export default function ChatInput({
   // Handle queued prompts
   useEffect(() => {
     if (queuedPrompt?.text && !isLoading) {
-      const { text, replaceFromIndex, file } = queuedPrompt;
+      const {
+        text,
+        replaceFromIndex,
+        file
+      } = queuedPrompt;
 
       onQueuedPromptHandled?.();
 
-      handleSend(text, replaceFromIndex, file || null);
+      handleSend(
+        text,
+        replaceFromIndex,
+        file || null
+      );
     }
   }, [queuedPrompt?.id]);
+
+  // Keyboard handling
+  const handleKeyDown = (e) => {
+    // Shift + Enter = New line
+    if (e.key === "Enter" && e.shiftKey) {
+      return;
+    }
+
+    // Enter = Send message
+    if (e.key === "Enter") {
+      e.preventDefault();
+
+      if (!e.nativeEvent.isComposing && value.trim() && !isLoading) {
+        handleSend();
+      }
+    }
+  };
 
   return (
     <div className="w-full overflow-hidden px-3 md:px-5 py-2.5 border-t border-slate-200 bg-white">
@@ -459,21 +496,13 @@ export default function ChatInput({
                 onClick={() => setSelectedAgent(agent.id)}
                 className={`
                   flex-shrink-0
-                  inline-flex
-                  items-center
-                  gap-1.5
-                  px-3
-                  py-1.5
-                  rounded-full
-                  text-xs
-                  font-medium
-                  border
-                  cursor-pointer
-                  transition-all
-                  ${
-                    isActive
-                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-sm shadow-indigo-500/25"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
+                  inline-flex items-center gap-1.5
+                  px-3 py-1.5 rounded-full
+                  text-xs font-medium border
+                  cursor-pointer transition-all
+                  ${isActive
+                    ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-sm shadow-indigo-500/25"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
                   }
                 `}
               >
@@ -500,7 +529,10 @@ export default function ChatInput({
             <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
 
               {selectedFile.type === "application/pdf" ? (
-                <FileText size={16} className="text-red-500" />
+                <FileText
+                  size={16}
+                  className="text-red-500"
+                />
               ) : (
                 imagePreviewUrl && (
                   <img
@@ -547,26 +579,21 @@ export default function ChatInput({
           ref={textareaRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
+          onKeyDown={handleKeyDown}
           onPaste={(e) => {
             const items = e.clipboardData?.items;
+
             if (!items) return;
+
             for (const item of items) {
               if (item.type.startsWith("image/")) {
                 const file = item.getAsFile();
+
                 if (file) {
                   e.preventDefault();
                   setSelectedFile(file);
                 }
+
                 break;
               }
             }
@@ -626,11 +653,10 @@ export default function ChatInput({
                   : "Start voice input"
               }
               onClick={toggleMic}
-              className={`flex items-center justify-center w-8 h-8 rounded-lg border-none transition-all cursor-pointer ${
-                isListening
+              className={`flex items-center justify-center w-8 h-8 rounded-lg border-none transition-all cursor-pointer ${isListening
                   ? "bg-red-500 text-white"
                   : "bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-              }`}
+                }`}
             >
               {isListening ? (
                 <MicOff size={15} />
@@ -674,12 +700,11 @@ export default function ChatInput({
               onClick={isLoading ? handleStop : handleSend}
               disabled={!isLoading && !value.trim()}
               className={`flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer transition-all duration-150
-                ${
-                  isLoading
-                    ? "bg-slate-900 text-white hover:bg-slate-700"
-                    : value.trim()
-                      ? "bg-gradient-to-br from-indigo-600 to-violet-600 hover:opacity-90 text-white shadow-sm shadow-indigo-500/25"
-                      : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                ${isLoading
+                  ? "bg-slate-900 text-white hover:bg-slate-700"
+                  : value.trim()
+                    ? "bg-gradient-to-br from-indigo-600 to-violet-600 hover:opacity-90 text-white shadow-sm shadow-indigo-500/25"
+                    : "bg-slate-100 text-slate-400 cursor-not-allowed"
                 }`}
             >
               {isLoading ? (
