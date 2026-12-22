@@ -1,0 +1,25 @@
+import { useEffect } from "react";
+import api from "../utils/axios";
+import { useDispatch } from "react-redux";
+import { setAuthChecked, setUserData } from "../redux/user.slice";
+
+function useCurrentUser() {
+  const dispatch = useDispatch();
+  useEffect(() => {
+    const get = async () => {
+      try {
+        const { data } = await api.get("/api/me");
+        dispatch(setUserData(data.user));
+      } catch (error) {
+        if (error?.response?.status !== 401) {
+          console.error(error);
+        }
+      } finally {
+        dispatch(setAuthChecked(true));
+      }
+    };
+    get();
+  }, [dispatch]);
+}
+
+export default useCurrentUser;

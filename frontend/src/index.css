@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family:
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Smooth dark mode theme driven by data-theme="dark" on <html> */
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] #root {
+    background-color: #0f1117;
+    color: #f1f5f9;
+  }
+}
+
+/* Signature gradient-bordered composer matching reference design */
+.smart-composer {
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.smart-composer:focus-within {
+  border-color: transparent;
+  background-image:
+    linear-gradient(#ffffff, #ffffff),
+    linear-gradient(90deg, #06b6d4, #6366f1, #8b5cf6);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 6px 24px -8px rgba(99, 102, 241, 0.25);
+}
+
+html[data-theme="dark"] .smart-composer {
+  border-color: #262b38;
+  background-color: #161a24;
+}
+
+html[data-theme="dark"] .smart-composer:focus-within {
+  border-color: transparent;
+  background-image:
+    linear-gradient(#161a24, #161a24),
+    linear-gradient(90deg, #22d3ee, #6366f1, #a78bfa);
+  box-shadow: 0 6px 28px -8px rgba(99, 102, 241, 0.35);
+}
+
+/* Cohesive dark-mode surface & typography overrides */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: #0f1117 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#f8fafc\],
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-50\/70,
+html[data-theme="dark"] .bg-slate-50\/50 {
+  background-color: #141822 !important;
+}
+
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-slate-200\/70,
+html[data-theme="dark"] .bg-slate-200\/60,
+html[data-theme="dark"] .bg-slate-200\/50 {
+  background-color: #1e2433 !important;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-200\/80,
+html[data-theme="dark"] .border-slate-100 {
+  border-color: #252b3b !important;
+}
+
+html[data-theme="dark"] .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+html[data-theme="dark"] .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+
+html[data-theme="dark"] .border-indigo-200,
+html[data-theme="dark"] .border-indigo-100,
+html[data-theme="dark"] .border-indigo-200\/70 {
+  border-color: rgba(99, 102, 241, 0.3) !important;
+}
+
+html[data-theme="dark"] .text-indigo-600 {
+  color: #818cf8 !important;
+}
+
+html[data-theme="dark"] .text-indigo-700 {
+  color: #a5b4fc !important;
+}
+
+html[data-theme="dark"] .hover\:bg-slate-100:hover,
+html[data-theme="dark"] .hover\:bg-slate-200:hover,
+html[data-theme="dark"] .hover\:bg-slate-200\/70:hover,
+html[data-theme="dark"] .hover\:bg-slate-200\/60:hover,
+html[data-theme="dark"] .hover\:bg-slate-50:hover {
+  background-color: #232a3b !important;
+}
+
+html[data-theme="dark"] .even\:bg-slate-50\/70:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.025) !important;
+}
+
+html[data-theme="dark"] .bg-slate-900 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .bg-slate-900.text-white {
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .smart-upgrade-btn {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .smart-upgrade-btn:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .smart-theme-toggle {
+  background-color: #1a1f2c !important;
+  border-color: #262d3f !important;
+}
+
+html[data-theme="dark"] .smart-theme-pill-active {
+  background-color: #283044 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .placeholder\:text-slate-400::placeholder {
+  color: #64748b !important;
+}
