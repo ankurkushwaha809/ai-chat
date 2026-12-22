@@ -522,6 +522,20 @@ export default function ChatInput({
           ref={textareaRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onPaste={(e) => {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            for (const item of items) {
+              if (item.type.startsWith("image/")) {
+                const file = item.getAsFile();
+                if (file) {
+                  e.preventDefault();
+                  setSelectedFile(file);
+                }
+                break;
+              }
+            }
+          }}
           placeholder={placeholders[selectedAgent]}
           rows={1}
           disabled={isLoading}
