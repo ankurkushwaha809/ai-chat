@@ -28,6 +28,14 @@ const sanitizeUser = (user) => ({
   provider: user.provider
 });
 
+const isProd = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
+
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? "none" : "lax"
+};
+
 const createSession = async (res, user) => {
   const sessionId = crypto.randomUUID();
 
@@ -44,9 +52,7 @@ const createSession = async (res, user) => {
   );
 
   res.cookie("session", sessionId, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
+    ...sessionCookieOptions,
     maxAge: SESSION_TTL_SECONDS * 1000
   });
 };
@@ -310,11 +316,7 @@ export const logout = async (req, res) => {
       await redis.del(`session:${sessionId}`);
     }
 
-    res.clearCookie("session", {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax"
-    });
+    res.clearCookie("session", sessionCookieOptions);
 
     return res.status(200).json({
       success: true,
@@ -421,11 +423,7 @@ export const deleteAccount = async (req, res) => {
     await User.findByIdAndDelete(session.data.userId);
     await redis.del(`session:${session.sessionId}`);
 
-    res.clearCookie("session", {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax"
-    });
+    res.clearCookie("session", sessionCookieOptions);
 
     return res.json({
       success: true,
