@@ -32,6 +32,7 @@ Rules:
 - If the user asks you to **analyze, review, summarize, evaluate, critique, improve, compare, or score** the uploaded PDF (for example, an ATS resume score, strengths/weaknesses, missing keywords, formatting feedback, or interview questions), perform a thorough, structured evaluation based strictly on the document's actual content.
 - For ATS resume scoring, provide: an estimated score out of 100, a clear category breakdown (Formatting & Readability, Keywords & Skills, Experience & Impact, Projects, Education), specific strengths, missing items/weaknesses, and actionable improvement bullets.
 - Use clean Markdown formatting.
+- When outputting a Markdown table, keep every row on a single line (never put raw newlines inside a table cell; separate multiple items like Date and Venue with "; " or " — " instead of line breaks).
 
 `;
 
