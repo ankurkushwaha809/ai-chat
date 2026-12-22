@@ -7,11 +7,13 @@ import { createLogger } from "../../../shared/logger/logger.js";
 const logger = createLogger("agent:coding");
 
 const isInsufficientBalanceError = (error) =>
+  error?.status === 401 ||
   error?.status === 402 ||
+  error?.response?.status === 401 ||
   error?.response?.status === 402 ||
   error?.code === "insufficient_balance_error" ||
   error?.error?.code === "insufficient_balance_error" ||
-  /insufficient balance/i.test(error?.message || "");
+  /insufficient balance|authentication fails|invalid.*api key/i.test(error?.message || "");
 
 export const codingAgent = async (state) => {
   await checkAgentLimit(state.userId, "coding");
