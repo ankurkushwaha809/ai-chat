@@ -77,6 +77,7 @@ export const pdfRagAgent = async (state) => {
 
     let docs = null;
     let vectorStore = null;
+    const hasQdrant = Boolean(process.env.QDRANT_URL);
 
     // 1. Check Redis for cached collection & chunk metadata across conversations
     try {
@@ -84,10 +85,12 @@ export const pdfRagAgent = async (state) => {
         const cached = await redis.get(cacheKey);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed.collectionName && Array.isArray(parsed.docs) && parsed.docs.length > 0) {
-            vectorStore = await getExistingVectorStore(parsed.collectionName);
+          if (Array.isArray(parsed.docs) && parsed.docs.length > 0) {
             docs = parsed.docs;
-            collectionName = parsed.collectionName;
+            if (hasQdrant && parsed.collectionName) {
+              vectorStore = await getExistingVectorStore(parsed.collectionName);
+              collectionName = parsed.collectionName;
+            }
           }
         }
       }
@@ -97,8 +100,8 @@ export const pdfRagAgent = async (state) => {
       docs = null;
     }
 
-    // 2. Cache miss: Parse, chunk, embed into Qdrant, and cache in Redis
-    if (!vectorStore || !docs) {
+    // 2. Cache miss: Parse, chunk, optionally embed into Qdrant, and cache in Redis
+    if (!docs || (hasQdrant && !vectorStore)) {
       const pdf = new PDFParse({
         data: buffer
       });
@@ -107,7 +110,16 @@ export const pdfRagAgent = async (state) => {
       const text = result.text;
       docs = await chunkPdfText(text);
 
-      vectorStore = await createVectorStore(collectionName, docs);
+      if (hasQdrant) {
+        try {
+          vectorStore = await createVectorStore(collectionName, docs);
+        } catch (err) {
+          console.warn("Qdrant indexing failed, falling back to BM25 search:", err?.message || err);
+          vectorStore = null;
+        }
+      } else {
+        console.warn("QDRANT_URL not configured — using BM25 keyword retrieval for PDF RAG.");
+      }
 
       // Store in Redis with 24-hour TTL (86400s)
       try {
