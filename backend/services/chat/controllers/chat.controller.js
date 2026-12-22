@@ -40,13 +40,14 @@ import Message from "../models/message.model.js";
 
 export const saveMessage = async (req, res) => {
   try {
-    const { conversationId, role, content, images, artifacts } = req.body;
+    const { conversationId, role, content, images, attachment, artifacts } = req.body;
 
     const message = await Message.create({
       conversationId,
       role,
       images,
       content,
+      attachment: attachment || null,
       artifacts: artifacts || []
     });
 

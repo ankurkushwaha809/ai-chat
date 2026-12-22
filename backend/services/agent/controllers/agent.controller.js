@@ -3,6 +3,15 @@ import { graph } from "../graph/supervisor.graph.js";
 import { addMessage } from "../utils/memory.js";
 import axios from "axios";
 
+const getAttachmentMeta = (file) =>
+  file
+    ? {
+        name: file.originalname,
+        type: file.mimetype,
+        size: file.size
+      }
+    : null;
+
 export const chat = async (req, res, next) => {
   try {
     const {prompt, conversationId, agent} = req.body;
@@ -10,7 +19,8 @@ export const chat = async (req, res, next) => {
     await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
       conversationId,
       role: "user",
-      content: prompt
+      content: prompt,
+      attachment: getAttachmentMeta(req.file)
     });
 
     const result = await graph.invoke({   // state
@@ -73,7 +83,8 @@ export const chatStream = async (req, res) => {
     await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
       conversationId,
       role: "user",
-      content: prompt
+      content: prompt,
+      attachment: getAttachmentMeta(req.file)
     });
 
     let finalState = null;

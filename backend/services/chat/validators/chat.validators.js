@@ -10,6 +10,14 @@ export const saveMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string().min(1, "content is required"),
   images: z.array(z.string()).optional(),
+  attachment: z
+    .object({
+      name: z.string(),
+      type: z.string().optional(),
+      size: z.number().optional()
+    })
+    .nullable()
+    .optional(),
   artifacts: z.array(z.any()).optional()
 });
 
