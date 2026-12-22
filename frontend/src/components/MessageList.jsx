@@ -104,12 +104,15 @@ export default function MessageList({ onRunPrompt }) {
   const isWaitingForFirstToken =
     isLoading && !messages[messages.length - 1]?.content;
   const currentConvId = selectedConversation?._id;
-  const currentRegenCount = currentConvId ? regenCounts[currentConvId] || 0 : 0;
-  const regenRemaining = Math.max(0, MAX_REGENERATIONS - currentRegenCount);
-  const regenDisabled = currentRegenCount >= MAX_REGENERATIONS;
+
+  const getRegenKey = (userIndex) => `${currentConvId}:${userIndex}`;
 
   const handleRegenerate = (prompt, replaceFromIndex, attachment) => {
-    if (!currentConvId || regenDisabled || isLoading) return;
+    if (!currentConvId || isLoading) return;
+    const regenKey = getRegenKey(replaceFromIndex);
+    const usedCount = regenCounts[regenKey] || 0;
+    if (usedCount >= MAX_REGENERATIONS) return;
+
     const cachedFile = attachment
       ? getAttachmentFile(currentConvId, replaceFromIndex)
       : null;
@@ -117,7 +120,7 @@ export default function MessageList({ onRunPrompt }) {
 
     const nextCounts = {
       ...regenCounts,
-      [currentConvId]: (regenCounts[currentConvId] || 0) + 1
+      [regenKey]: usedCount + 1
     };
     setRegenCounts(nextCounts);
     try {
@@ -253,6 +256,14 @@ export default function MessageList({ onRunPrompt }) {
                   }
                 }
               }
+
+              const regenKey =
+                currentConvId && previousUserIndex >= 0
+                  ? getRegenKey(previousUserIndex)
+                  : null;
+              const messageRegenCount = regenKey ? regenCounts[regenKey] || 0 : 0;
+              const regenRemaining = Math.max(0, MAX_REGENERATIONS - messageRegenCount);
+              const regenDisabled = messageRegenCount >= MAX_REGENERATIONS;
 
               const canRegenerate =
                 Boolean(previousUserPrompt) &&
