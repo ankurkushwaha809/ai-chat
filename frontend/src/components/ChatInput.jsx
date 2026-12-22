@@ -547,6 +547,16 @@ export default function ChatInput({
           ref={textareaRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
           onPaste={(e) => {
             const items = e.clipboardData?.items;
             if (!items) return;
