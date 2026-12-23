@@ -13,13 +13,19 @@ const createTransporter = () => {
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT) || 587,
       secure: Number(process.env.SMTP_PORT) === 465,
-      auth: { user, pass }
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000
     });
   }
 
   return nodemailer.createTransport({
     service: "gmail",
-    auth: { user, pass }
+    auth: { user, pass },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000
   });
 };
 
@@ -83,11 +89,79 @@ const buildOtpBox = (otp) => `
 </div>
 `;
 
+const parseFromAddress = (from) => {
+  const match = String(from || "").match(/^(.*?)\s*<([^>]+)>$/);
+  if (match) {
+    return { name: match[1].replace(/^["']|["']$/g, "").trim() || "SmartChat", email: match[2].trim() };
+  }
+  return { name: "SmartChat", email: String(from || "").trim() };
+};
+
+const sendViaBrevo = async ({ from, to, subject, html }) => {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) return null;
+
+  const sender = parseFromAddress(from);
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Brevo API error (${res.status}): ${errText || res.statusText}`);
+  }
+
+  return { sent: true, devMode: false, provider: "brevo" };
+};
+
+const sendViaResend = async ({ from, to, subject, html }) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ from, to: [to], subject, html })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Resend API error (${res.status}): ${errText || res.statusText}`);
+  }
+
+  return { sent: true, devMode: false, provider: "resend" };
+};
+
 const sendMail = async ({ to, subject, html, fallbackNote }) => {
-  const transporter = createTransporter();
   const from =
     process.env.SMTP_FROM ||
     `"SmartChat" <${process.env.SMTP_USER || process.env.EMAIL_USER || "no-reply@smartchat.local"}>`;
+
+  // Prefer HTTP email APIs (HTTPS port 443) so email works on hosts like Render Free tier
+  // where outbound SMTP ports (25/465/587) are blocked.
+  if (process.env.BREVO_API_KEY) {
+    return sendViaBrevo({ from, to, subject, html });
+  }
+
+  if (process.env.RESEND_API_KEY) {
+    return sendViaResend({ from, to, subject, html });
+  }
+
+  const transporter = createTransporter();
 
   if (!transporter) {
     console.warn(`[MAILER DEV MODE] SMTP not configured. ${fallbackNote || subject} -> ${to}`);
@@ -95,7 +169,7 @@ const sendMail = async ({ to, subject, html, fallbackNote }) => {
   }
 
   await transporter.sendMail({ from, to, subject, html });
-  return { sent: true, devMode: false };
+  return { sent: true, devMode: false, provider: "smtp" };
 };
 
 export const sendSignupOtpEmail = (to, name, otp) =>
