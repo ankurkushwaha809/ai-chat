@@ -30,7 +30,7 @@ function ChatArea({ onRequireAuth }) {
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      <Navbar />
+      <Navbar onRequireAuth={onRequireAuth} />
       <MessageList onRunPrompt={handleRunPrompt} />
 
       <AIBanner
