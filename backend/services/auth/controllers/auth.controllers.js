@@ -68,14 +68,28 @@ export const login = async (req, res) => {
     const { token } = req.body;
     const decoded = await getAuth(app).verifyIdToken(token);
 
+    const normalizedEmail = decoded.email?.trim().toLowerCase();
+
     let user = await User.findOne({
       firebaseUid: decoded.uid
     });
 
+    if (!user && normalizedEmail) {
+      user = await User.findOne({ email: normalizedEmail });
+      if (user) {
+        user.firebaseUid = decoded.uid;
+        if (!user.avatar && decoded.picture) {
+          user.avatar = decoded.picture;
+        }
+        user.isVerified = true;
+        await user.save();
+      }
+    }
+
     if (!user) {
       user = await User.create({
         firebaseUid: decoded.uid,
-        email: decoded.email,
+        email: normalizedEmail || decoded.email,
         name: decoded.name,
         avatar: decoded.picture,
         provider: decoded.firebase?.sign_in_provider || "google.com",
