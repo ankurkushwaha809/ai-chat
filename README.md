@@ -101,10 +101,10 @@ The **Agent Service** uses a LangGraph `StateGraph` (`backend/services/agent/gra
 | **Router (`router.node.js`)** | Groq (`openai/gpt-oss-120b`) | Classifies intent or honors explicit UI mode pills (`Chat`, `Coding`, `Search`, `PDF`, `PPT`) and file attachments. |
 | **Chat / Reasoning** | Groq (`openai/gpt-oss-120b`) / DeepSeek (`deepseek-reasoner`) | General Q&A, structured Markdown answers, and synthesis of Search Agent results. |
 | **Search** | Tavily API → Chat Agent | Fetches live web results, then hands context to the Chat Agent to summarize with citations. |
-| **Coding** | DeepSeek (`deepseek-chat`) → fallback to Groq on `402` | Generates runnable HTML/CSS/JS apps or debugs code, rendered in the frontend **Code + Live Preview** Artifact Panel. |
-| **PDF** | Qdrant + BM25 + Groq + PDFKit | Answers questions over uploaded PDFs (hybrid RAG + ATS resume scoring) or generates downloadable PDFs. |
+| **Coding** | DeepSeek (`deepseek-chat`) → fallback to Groq on `401`/`402` | Generates runnable HTML/CSS/JS apps or debugs code, rendered in the frontend **Code + Live Preview** Artifact Panel. |
+| **PDF** | Qdrant + BM25 + Groq + PDFKit | Answers questions over uploaded PDFs (hybrid RAG with BM25 fallback + ATS resume scoring) or generates downloadable PDFs. |
 | **PPT** | Tavily + Groq + PptxGenJS | Researches a topic on the live web and builds a downloadable `.pptx` presentation. |
-| **Vision** | Google Gemini (`gemini-3.5-flash`) | Analyzes uploaded images and screenshots. |
+| **Vision** | Google Gemini (`gemini-3.5-flash-lite`) | Analyzes uploaded or pasted (`Ctrl+V`) images and screenshots. |
 
 ---
 
@@ -115,20 +115,20 @@ The **Agent Service** uses a LangGraph `StateGraph` (`backend/services/agent/gra
 - **Redis (`redis`)**: Shared via `backend/shared/redis/redis.js` using `REDIS_URL`. Used for:
   - User session storage (`session:<sessionId>`) checked by the API Gateway.
   - Distributed rate limiting (`rate-limit-redis`) on the Gateway and Agent routes.
-- **Qdrant (`qdrant/qdrant`)**: Connected via `QDRANT_URL` (and optional `QDRANT_API_KEY` for Qdrant Cloud). Stores dense vector embeddings (generated with Google Gemini) for PDF RAG and cross-chat memory, combined with local **BM25** keyword scoring for hybrid retrieval.
+- **Qdrant (`qdrant/qdrant`, optional)**: Connected via `QDRANT_URL` (and optional `QDRANT_API_KEY` for Qdrant Cloud). Stores dense vector embeddings (generated with Google Gemini) for PDF RAG, combined with local **BM25** keyword scoring for hybrid retrieval. If `QDRANT_URL` is not configured, PDF RAG automatically falls back to BM25 retrieval.
 
-### 2. Authentication & Email (Firebase + Nodemailer)
+### 2. Authentication & Email (Firebase + Brevo/Resend/Nodemailer)
 - **Google / GitHub Sign-In (Firebase)**:
   - **Frontend** (`frontend/firebase.js`) uses `VITE_FIREBASE_KEY` to sign in with Firebase Auth and sends the ID token to `POST /api/auth/login`.
-  - **Backend** (`backend/services/auth/config/firebase.js`) verifies the token using `backend/services/auth/serviceAccount.json`. If `serviceAccount.json` is missing, `/login` returns `503` while email/password auth continues to work.
-- **Email / Password & OTP (`Nodemailer`)**:
-  - Uses `SMTP_USER`, `SMTP_PASS` (16-character Gmail App Password), and `SMTP_FROM` by default, or custom `SMTP_HOST` / `SMTP_PORT`.
+  - **Backend** (`backend/services/auth/config/firebase.js`) verifies the token using `serviceAccount.json` (checked in `./serviceAccount.json`, `/etc/secrets/serviceAccount.json`, and `../../serviceAccount.json`). Links Google sign-ins to existing email accounts automatically. If `serviceAccount.json` is missing, `/login` returns `503` while email/password auth continues to work.
+- **Email / Password & OTP (`Brevo` / `Resend` / `Nodemailer`)**:
+  - Uses `BREVO_API_KEY` or `RESEND_API_KEY` (HTTPS port `443`, ideal for cloud hosts like Render Free tier that block outbound SMTP), or falls back to `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` (or custom `SMTP_HOST` / `SMTP_PORT`).
   - Sends 6-digit SHA-256–hashed OTPs (10-minute TTL) for signup verification and password resets, plus login alert and welcome emails.
 
 ### 3. AI & Web Search Providers
-- **Groq (`GROQ_API_KEY`)**: Primary fast model (`openai/gpt-oss-120b`) for routing, chat, search synthesis, PDF RAG, and coding fallback.
-- **Google Gemini (`GOOGLE_API_KEY`)**: Powers image understanding (`vision` agent) and vector embeddings for Qdrant.
-- **DeepSeek (`DEEPSEEK_API_KEY`)**: Powers `coding` (`deepseek-chat`) and `reasoning` (`deepseek-reasoner`). Automatically falls back to Groq if DeepSeek returns a `402` balance error.
+- **Groq (`GROQ_API_KEY`)**: Primary fast model (`openai/gpt-oss-120b`) for routing, chat, search synthesis, PDF RAG, and coding/reasoning fallback.
+- **Google Gemini (`GOOGLE_API_KEY`)**: Powers image understanding (`vision` agent using `gemini-3.5-flash-lite`) and vector embeddings for Qdrant.
+- **DeepSeek (`DEEPSEEK_API_KEY`)**: Powers `coding` (`deepseek-chat`) and `reasoning` (`deepseek-reasoner`). Automatically falls back to Groq if DeepSeek returns a `401` auth or `402` balance error.
 - **Tavily (`TAVILY_API_KEY`)**: Powers live web search and web-researched `.pptx` generation.
 
 ---
@@ -165,13 +165,15 @@ Open **`http://localhost:5173`** in your browser.
 | **Gateway** | `PORT` | Yes | Gateway port (`8000`) |
 | **Gateway** | `AUTH_SERVICE`, `CHAT_SERVICE`, `AGENT_SERVICE` | Yes | Upstream service URLs (`http://auth:8001`, etc. in Docker; `http://localhost:...` in Node) |
 | **Gateway** | `REDIS_URL` | Yes | Redis connection string |
+| **Gateway** | `CLIENT_URL` | No | Comma-separated allowed CORS origins (default: `http://localhost:5173`) |
 | **Auth** | `PORT`, `MONGODB_URL`, `REDIS_URL` | Yes | Service port (`8001`), MongoDB & Redis URLs |
-| **Auth** | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Yes (for email) | Gmail address & 16-char App Password |
+| **Auth** | `BREVO_API_KEY` / `RESEND_API_KEY` | No (recommended in cloud) | HTTP email API key for OTP & alerts over HTTPS port `443` |
+| **Auth** | `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Yes (if not using HTTP API) | Gmail address & 16-char App Password |
 | **Auth** | `SMTP_HOST`, `SMTP_PORT` | No | Custom SMTP server (defaults to Gmail; `465` enables TLS) |
 | **Chat** | `PORT`, `MONGODB_URL` | Yes | Service port (`8002`) & MongoDB URL |
-| **Agent** | `PORT`, `MONGODB_URL`, `REDIS_URL`, `QDRANT_URL`, `CHAT_SERVICE` | Yes | Service port (`8003`) & internal service URLs |
+| **Agent** | `PORT`, `MONGODB_URL`, `REDIS_URL`, `CHAT_SERVICE` | Yes | Service port (`8003`) & internal service URLs |
 | **Agent** | `GROQ_API_KEY`, `GOOGLE_API_KEY`, `TAVILY_API_KEY`, `DEEPSEEK_API_KEY` | Yes | AI & search provider keys |
-| **Agent** | `QDRANT_API_KEY`, `LOG_LEVEL` | No | Qdrant Cloud key; Pino log level (default: `info`) |
+| **Agent** | `QDRANT_URL`, `QDRANT_API_KEY`, `LOG_LEVEL` | No | Qdrant URL/key (falls back to BM25 if omitted); Pino log level (default: `info`) |
 | **Frontend** | `VITE_SERVER_URL` | Yes | API Gateway URL (`http://localhost:8000`) |
 | **Frontend** | `VITE_FIREBASE_KEY` | Yes (for Google login) | Firebase Web API key |
 

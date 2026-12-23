@@ -37,7 +37,7 @@ cd "SmartChat AI"
    ```text
    backend/services/auth/serviceAccount.json
    ```
-   > **Important:** `backend/docker-compose.yml` mounts this file into the `auth` container. Make sure the file exists before running `docker compose up` (otherwise Docker will create an empty directory in its place, and `/login` will return `503`).
+   > **Important:** `backend/docker-compose.yml` mounts this file into the `auth` container. Make sure the file exists before running `docker compose up` (otherwise Docker will create an empty directory in its place, and `/login` will return `503`). In cloud deployments (e.g., Render Secret Files), `auth` also automatically checks `/etc/secrets/serviceAccount.json`.
 
 ---
 
@@ -56,6 +56,7 @@ SMTP_USER=your-gmail@gmail.com
 SMTP_PASS=your-16-char-gmail-app-password
 SMTP_FROM='SmartChat <your-gmail@gmail.com>'
 ```
+- *Optional (cloud HTTP email APIs — recommended on Render Free tier where outbound SMTP ports are blocked):* `BREVO_API_KEY` or `RESEND_API_KEY` (uses HTTPS port `443`).
 - *Optional (custom SMTP instead of Gmail):* `SMTP_HOST`, `SMTP_PORT` (defaults to `587`; `465` enables `secure: true`).
 - *Tip for Gmail SMTP:* Use a **16-character Gmail App Password** (not your normal Gmail password). Generate it at Google Account → Security → 2-Step Verification → App passwords.
 
@@ -77,7 +78,7 @@ CHAT_SERVICE=http://chat:8002
 REDIS_URL=redis://redis:6379
 QDRANT_URL=http://qdrant:6333
 ```
-- *Optional:* `QDRANT_API_KEY` (only needed if connecting to Qdrant Cloud), `LOG_LEVEL` (defaults to `info`).
+- *Optional:* `QDRANT_URL` / `QDRANT_API_KEY` (if omitted, PDF RAG automatically falls back to BM25 keyword retrieval), `LOG_LEVEL` (defaults to `info`).
 
 ### `backend/gateway/.env`
 ```env
@@ -86,7 +87,9 @@ AUTH_SERVICE=http://auth:8001
 CHAT_SERVICE=http://chat:8002
 AGENT_SERVICE=http://agent:8003
 REDIS_URL=redis://redis:6379
+CLIENT_URL=http://localhost:5173
 ```
+- *Note:* `CLIENT_URL` accepts comma-separated allowed CORS origins for the frontend (defaults to `http://localhost:5173`).
 
 ### `frontend/.env`
 ```env
