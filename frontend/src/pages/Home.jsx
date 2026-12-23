@@ -47,6 +47,7 @@ function Home() {
     try {
       const { data } = await api.post("/api/auth/login", { token });
       dispatch(setUserData(data.user));
+      setShowAuthModal(false);
       window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));
@@ -77,6 +78,8 @@ function Home() {
         password
       });
       dispatch(setUserData(data.user));
+      setShowAuthModal(false);
+      setPassword("");
       window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));
@@ -115,6 +118,10 @@ function Home() {
         otp
       });
       dispatch(setUserData(data.user));
+      setShowAuthModal(false);
+      setMode("login");
+      setOtp("");
+      setPassword("");
       window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));

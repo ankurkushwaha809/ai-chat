@@ -158,10 +158,16 @@ export default function Sidebar({ onOpenAuth }) {
   const logout = async () => {
     try {
       await api.get("/api/auth/logout");
-      dispatch(setUserData(null));
-      window.location.reload();
     } catch (error) {
       console.error(error);
+    } finally {
+      try {
+        localStorage.removeItem("smartchat_selected_conv");
+      } catch {
+        // ignore storage errors
+      }
+      dispatch(setUserData(null));
+      window.location.reload();
     }
   };
 
