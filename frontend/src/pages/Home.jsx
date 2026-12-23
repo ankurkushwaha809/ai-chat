@@ -47,6 +47,7 @@ function Home() {
     try {
       const { data } = await api.post("/api/auth/login", { token });
       dispatch(setUserData(data.user));
+      window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));
     }
@@ -76,6 +77,7 @@ function Home() {
         password
       });
       dispatch(setUserData(data.user));
+      window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));
     } finally {
@@ -113,6 +115,7 @@ function Home() {
         otp
       });
       dispatch(setUserData(data.user));
+      window.location.reload();
     } catch (err) {
       setError(getErrMsg(err));
     } finally {

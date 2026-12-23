@@ -159,6 +159,7 @@ export default function Sidebar({ onOpenAuth }) {
     try {
       await api.get("/api/auth/logout");
       dispatch(setUserData(null));
+      window.location.reload();
     } catch (error) {
       console.error(error);
     }
