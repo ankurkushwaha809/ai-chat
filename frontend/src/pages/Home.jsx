@@ -7,6 +7,7 @@ import ChatArea from "../components/ChatArea";
 import Sidebar from "../components/Sidebar";
 import api from "../utils/axios";
 import { setUserData } from "../redux/user.slice";
+import { hardReload } from "../utils/hardReload";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../../firebase";
 
@@ -48,7 +49,7 @@ function Home() {
       const { data } = await api.post("/api/auth/login", { token });
       dispatch(setUserData(data.user));
       setShowAuthModal(false);
-      window.location.reload();
+      await hardReload();
     } catch (err) {
       setError(getErrMsg(err));
     }
@@ -80,7 +81,7 @@ function Home() {
       dispatch(setUserData(data.user));
       setShowAuthModal(false);
       setPassword("");
-      window.location.reload();
+      await hardReload();
     } catch (err) {
       setError(getErrMsg(err));
     } finally {
@@ -122,7 +123,7 @@ function Home() {
       setMode("login");
       setOtp("");
       setPassword("");
-      window.location.reload();
+      await hardReload();
     } catch (err) {
       setError(getErrMsg(err));
     } finally {

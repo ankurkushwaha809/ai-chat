@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import api from "../utils/axios";
+import { hardReload } from "../utils/hardReload";
 import { setUserData } from "../redux/user.slice";
 import {
   createConversation,
@@ -167,7 +168,7 @@ export default function Sidebar({ onOpenAuth }) {
         // ignore storage errors
       }
       dispatch(setUserData(null));
-      window.location.reload();
+      await hardReload();
     }
   };
 
