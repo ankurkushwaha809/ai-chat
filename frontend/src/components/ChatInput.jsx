@@ -48,7 +48,8 @@ import {
 export default function ChatInput({
   setBanner,
   queuedPrompt,
-  onQueuedPromptHandled
+  onQueuedPromptHandled,
+  onRequireAuth
 }) {
   const [selectedAgent, setSelectedAgent] = useState("auto");
   const [value, setValue] = useState("");
@@ -67,6 +68,7 @@ export default function ChatInput({
   const { selectedConversation } = useSelector(
     (state) => state.conversation
   );
+  const { userData } = useSelector((state) => state.user);
 
   const { messages, isLoading } = useSelector(
     (state) => state.message
@@ -251,6 +253,11 @@ export default function ChatInput({
     ).trim();
 
     if (!prompt || isLoading) return;
+
+    if (!userData) {
+      onRequireAuth?.();
+      return;
+    }
 
     const fileToSend = overrideFile ?? selectedFile;
 

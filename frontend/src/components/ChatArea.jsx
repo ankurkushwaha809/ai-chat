@@ -5,7 +5,7 @@ import MessageBubble from "./MessageBubble";
 import MessageList from "./MessageList";
 import Navbar from "./Navbar";
 
-function ChatArea() {
+function ChatArea({ onRequireAuth }) {
   const [banner, setBanner] = useState({
     open: false,
     title: "",
@@ -49,6 +49,7 @@ function ChatArea() {
         setBanner={setBanner}
         queuedPrompt={queuedPrompt}
         onQueuedPromptHandled={() => setQueuedPrompt(null)}
+        onRequireAuth={onRequireAuth}
       />
     </div>
   );

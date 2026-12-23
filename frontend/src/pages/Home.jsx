@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { FaGoogle } from "react-icons/fa";
-import { ArrowLeft, KeyRound, Lock, Mail, User as UserIcon } from "lucide-react";
+import { ArrowLeft, KeyRound, Lock, Mail, User as UserIcon, X } from "lucide-react";
 import ArtifactPanel from "../components/ArtifactPanel";
 import ChatArea from "../components/ChatArea";
 import Sidebar from "../components/Sidebar";
@@ -24,6 +24,7 @@ function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const clearFeedback = () => {
     setError("");
@@ -232,15 +233,24 @@ function Home() {
         </>
       ) : (
         <>
-          <Sidebar />
-          <ChatArea />
+          <Sidebar onOpenAuth={() => setShowAuthModal(true)} />
+          <ChatArea onRequireAuth={() => setShowAuthModal(true)} />
           <ArtifactPanel />
         </>
       )}
 
-      {authChecked && !userData && (
+      {authChecked && !userData && showAuthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
-          <div className="w-full max-w-[400px] bg-white border border-slate-200 rounded-2xl p-7 shadow-2xl shadow-slate-900/15 flex flex-col gap-4">
+          <div className="relative w-full max-w-[400px] bg-white border border-slate-200 rounded-2xl p-7 shadow-2xl shadow-slate-900/15 flex flex-col gap-4">
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(false)}
+              aria-label="Close login modal"
+              title="Close"
+              className="absolute top-3.5 right-3.5 flex items-center justify-center w-8 h-8 rounded-lg border-none bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer transition-colors"
+            >
+              <X size={18} />
+            </button>
             {/* Logo & Heading */}
             <div className="flex flex-col items-center gap-1.5 text-center">
               <img

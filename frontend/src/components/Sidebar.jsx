@@ -34,7 +34,7 @@ import {
 import { getMessages } from "../features/message.api";
 import { setArtifacts, setMessages } from "../redux/message.slice";
 
-export default function Sidebar() {
+export default function Sidebar({ onOpenAuth }) {
   const [hovered, setHovered] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -601,7 +601,14 @@ export default function Sidebar() {
           </div>
         ) : (
           <div className="px-1">
-            <button className="w-full flex items-center justify-center gap-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl py-[11px] cursor-pointer hover:bg-slate-50 transition-colors duration-150">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAuth?.();
+              }}
+              className="w-full flex items-center justify-center gap-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl py-[11px] cursor-pointer hover:bg-slate-50 transition-colors duration-150"
+            >
               Login
             </button>
           </div>
@@ -634,7 +641,7 @@ export default function Sidebar() {
       <div
         className={`
         fixed lg:static inset-y-0 left-0 z-50
-        w-[270px] h-screen shrink-0
+        w-[270px] h-dvh lg:h-screen shrink-0
         bg-[#f8fafc] border-r border-slate-200
         transition-transform duration-250
         ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
